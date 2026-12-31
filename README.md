@@ -1,5 +1,14 @@
 # Lucent Obsidian
 
+> [!IMPORTANT]
+> **This is a fork with one extra feature: a native *Octans Battery* widget.**
+> It shows your wireless mouse / keyboard / headset battery right on the bar (via [Octans](https://github.com/s0ng1v/Octans)), refreshing every 15 seconds.
+>
+> **📦 [Download the build with the widget from Releases](https://github.com/Zenf1re55/Lucent-Obsidian/releases/latest)** — the zip contains `lucent-obsidian.exe`, `WebView2Loader.dll`, and install steps. Everything else is identical to upstream [Lucent-Obsidian](https://github.com/Ayoub-Yone/Lucent-Obsidian).
+>
+> **中文说明**：这是 Lucent Obsidian 的分支，唯一的改动是新增了 **Octans 外设电量**原生小组件——在任务栏上直接显示无线鼠标 / 键盘 / 耳机的电量（数据来自 [Octans](https://github.com/s0ng1v/Octans)，15 秒自动刷新）。
+> 去右侧 **Releases** 下载压缩包，解压后用里面的 `lucent-obsidian.exe` 替换你现有的，`WebView2Loader.dll` 放在它旁边，然后右键任务栏 → 添加小组件 → Octans Battery 即可。其余功能与官方版完全一致，且基于官方 MIT 许可证开源。
+
 A glass bar that replaces the Windows 10 and 11 taskbar (x64). It is the next version of [Lucent](https://github.com/Ayoub-Yone/Lucent), rewritten as one native Rust program: no WebView, no browser engine in the bar (only the full-screen music player opens one, for the video, and closes it with it).
 
 <a href="https://ko-fi.com/ayoubyone"><img src="docs/support.png" alt="Support Lucent on Ko-fi" height="52"></a>
