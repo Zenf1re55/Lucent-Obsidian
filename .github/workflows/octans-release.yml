@@ -20,7 +20,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Build release
-        run: cargo build --release -p lucent-app
+        run: cargo build --release -p lucent-app --target-dir target
 
       - name: Download WebView2Loader.dll (x64)
         shell: pwsh
