@@ -1,8 +1,11 @@
-//! WidgetPickerModal: the catalog of all 55 widgets in a glass Panel of its own, opened from the dock's context menu
+//! WidgetPickerModal: the catalog of all widgets in a glass Panel of its own, opened from the dock's context menu
 //! (« Add Widgets… »). Category tabs, a live search (Escape clears it, a second Escape closes), one card per widget
-//! (localized name and description, category badge, « n in dock », size chips, Add / Remove) and, beside the
-//! catalog, the dock's widgets in order with move and remove controls. Every change is saved to `kv.layout` (the
-//! Tauri app's format) and the docks reload at once (main.rs `apply_layout`). The search is the WebView's smart one
+//! (localized name and description, category badge, live preview) and, beside the
+//! catalog, the dock's widgets in order with move and remove controls. Adding follows the Windows 11 gallery: one
+//! click on the card's « + » puts the widget on the dock at once (no drag), the « + » turns into a green check
+//! with « Added » and the card only offers Remove, so the same widget cannot be added twice (separators and
+//! folders excepted). Every change is saved to `kv.layout` (the Tauri app's format) and the docks reload at
+//! once (main.rs `apply_layout`). The search is the WebView's smart one
 //! (`lucent_core::search`: synonyms, typos, any order), and each card shows the real tile live, drawn from the dock's
 //! data at the dock's size, input off.
 
@@ -18,7 +21,7 @@ use crate::panel::{Frame, Panel, Style};
 use crate::ui::paint::Align;
 use crate::widgets::caret::Caret;
 use crate::ui::theme::with_alpha;
-use crate::widgets::ui::{KeyIn, RED, Ui, glyph, inside};
+use crate::widgets::ui::{GREEN, KeyIn, RED, Ui, glyph, inside};
 use crate::widgets::{Data, DockWidget, Item, Need, Span, span_width, tile_height};
 
 const W: f32 = 860.0;
@@ -182,6 +185,16 @@ pub fn add(items: &mut Vec<Item>, d: &Def, span: &str) {
     if d.id == "apps" { items.insert(0, item) } else { items.push(item) }
 }
 
+/// Widgets that may sit on the bar more than once: separators between groups and app folders.
+const REPEATABLE: &[&str] = &["divider", "folder"];
+
+/// Whether a card offers « + »: one of each widget, like the Windows 11 widget gallery. Once it is on the
+/// dock the « + » becomes a check mark (the card offers Remove instead), so a widget is never added twice
+/// by accident; only separators and folders can be added again.
+pub fn can_add(d: &Def, count: usize) -> bool {
+    count == 0 || REPEATABLE.contains(&d.id)
+}
+
 pub struct Picker {
     pub panel: Panel,
     query: String,
@@ -214,6 +227,8 @@ pub struct Out {
     pub close: bool,
     /// The « Always on top » switch was flipped: the new value for `settings_always_on_top` (Settings' own key).
     pub topmost: Option<bool>,
+    /// The widget a « + » click just put on the dock (for its confirmation toast).
+    pub added: Option<&'static str>,
 }
 
 /// Whether a left press at `cursor` grabs the window instead of a control: the 8 px rim along every edge of the
@@ -544,16 +559,21 @@ impl Picker {
                     let nw = dw - 34.0;
                     ui.label(name(lang, d), 13.0, 600, ui.at(card, pad, nw), nw, ny, Align::Start, t.text);
                     ui.label(desc(lang, d), 11.5, 400, ui.at(card, pad, dw), dw, ny + 18.0, Align::Start, t.muted);
-                    // Add: the accent « + » disc at the end of the name line (the macOS gallery's).
-                    let can_add = !(d.id == "apps" && count > 0);
+                    // Add: the accent « + » disc at the end of the name line. One click puts the widget on the
+                    // dock (no drag), like the Windows 11 gallery; once it is there the disc is a green check
+                    // and the card only offers Remove. Separators and folders keep their « + ».
+                    let addable = can_add(d, count);
                     let ab = [ui.at(card, cw - pad - 26.0, 26.0), ny - 13.0, 26.0, 26.0];
-                    if can_add {
+                    if addable {
                         let hover = ui.hovered(ab);
                         ui.quad(Quad::new(ab[0], ab[1], 26.0, 26.0, if hover { with_alpha(t.accent, 0.85) } else { t.accent }).radius(13.0));
                         ui.glyph(glyph::ADD, 12.0, ab[0] + 13.0, ny, crate::ui::theme::ink_on(t.accent));
                         if ui.clicked(ab) {
                             adds.push((d, chosen));
                         }
+                    } else {
+                        ui.quad(Quad::new(ab[0], ab[1], 26.0, 26.0, GREEN).radius(13.0));
+                        ui.glyph(glyph::CHECK, 12.0, ab[0] + 13.0, ny, crate::ui::theme::ink_on(GREEN));
                     }
                     // Bottom row: a segmented size control, then « n in dock » with remove.
                     let by = y + card_h - pad - 11.0;
@@ -584,10 +604,16 @@ impl Picker {
                         if pill(ui, card, &mut end, by, label, None).1 {
                             removes.push(d.id);
                         }
-                        let n = ui_fill(lang, "picker.inDock", &[("count", &count.to_string())]);
+                        // « Added » in place of « n in dock »: the card's own confirmation that the click
+                        // worked, as the gallery's check mark. Repeatable widgets keep their count.
+                        let n = if addable {
+                            ui_fill(lang, "picker.inDock", &[("count", &count.to_string())])
+                        } else {
+                            tr(lang, "picker.added").to_string()
+                        };
                         let room = end - off - 4.0;
                         if room > 30.0 {
-                            ui.label(&n, 11.0, 500, ui.at(card, off + 2.0, room), room, by, Align::Start, t.faint);
+                            ui.label(&n, 11.0, 500, ui.at(card, off + 2.0, room), room, by, Align::Start, if addable { t.faint } else { GREEN });
                         }
                     }
                 }
@@ -605,8 +631,10 @@ impl Picker {
         self.seen = seen;
         // At least a second apart: a clock preview's minute, a countdown's tick.
         self.wake = [wake, frame.wake].into_iter().flatten().reduce(f32::min).map(|s| Instant::now() + std::time::Duration::from_secs_f32(s.max(1.0)));
+        let mut added_widget: Option<&'static str> = None;
         for (d, span) in adds {
             add(&mut self.items, d, span);
+            added_widget = added_widget.or(Some(d.id));
             changed = true;
         }
         for id in removes {
@@ -616,7 +644,7 @@ impl Picker {
         if changed {
             self.panel.redraw();
         }
-        Out { frame, layout: changed.then(|| self.items.clone()), close, topmost: pin_changed.then_some(topmost) }
+        Out { frame, layout: changed.then(|| self.items.clone()), close, topmost: pin_changed.then_some(topmost), added: added_widget }
     }
 }
 
@@ -693,6 +721,18 @@ fn pill(ui: &mut Ui, card: [f32; 4], end: &mut f32, cy: f32, label: &str, fill: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_of_each_widget_only_spacers_and_folders_repeat() {
+        for d in CATALOG {
+            assert!(can_add(d, 0), "{} must be addable on an empty dock", d.id);
+            let repeats = matches!(d.id, "divider" | "folder");
+            assert_eq!(can_add(d, 1), repeats, "{} after one copy", d.id);
+            assert_eq!(can_add(d, 2), repeats, "{} after two copies", d.id);
+        }
+        assert!(!can_add(def("apps").unwrap(), 1), "the app strip stays single");
+        assert!(!can_add(def("brightness").unwrap(), 1), "brightness stays single");
+    }
 
     #[test]
     fn the_catalog_matches_the_dock() {

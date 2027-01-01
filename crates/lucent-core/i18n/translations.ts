@@ -235,7 +235,7 @@ const en = {
   // ------------------------------------------------------------ dock & context menu
   "menu.addWidgets": "Add Widgets…",
   "settings.addWidgets": "Add widgets",
-  "settings.addWidgetsDesc": "Pick widgets from the gallery and drop them on the dock.",
+  "settings.addWidgetsDesc": "Click + on a widget to put it on the dock; remove it whenever you like.",
   "menu.style": "Style",
   "menu.size": "Size",
   "menu.position": "Position",
@@ -432,6 +432,8 @@ const en = {
   "picker.inDock": "{count} in dock",
   "picker.noMatch": "No widgets match “{query}”.",
   "picker.appsAlreadyAdded": "Pinned & Running Apps is already in the dock",
+  "picker.added": "Added",
+  "picker.addedToast": "“{name}” added to the dock",
 
   // ------------------------------------------------------------ media
   "media.notPlaying": "Not playing",
@@ -1339,7 +1341,7 @@ const fr: Dictionary = {
   // ------------------------------------------------------------ dock & context menu
   "menu.addWidgets": "Ajouter des widgets...",
   "settings.addWidgets": "Ajouter des widgets",
-  "settings.addWidgetsDesc": "Choisissez des widgets dans la galerie et ajoutez-les au dock.",
+  "settings.addWidgetsDesc": "Cliquez sur + sur un widget pour l'ajouter au dock ; retirez-le quand vous voulez.",
   "menu.style": "Style",
   "menu.size": "Taille",
   "menu.position": "Position",
@@ -1536,6 +1538,8 @@ const fr: Dictionary = {
   "picker.inDock": "{count} dans le dock",
   "picker.noMatch": "Aucun widget ne correspond à « {query} ».",
   "picker.appsAlreadyAdded": "Les applications épinglées sont déjà dans le dock",
+  "picker.added": "Ajouté",
+  "picker.addedToast": "« {name} » ajouté au dock",
 
   // ------------------------------------------------------------ media
   "media.notPlaying": "Aucun média",

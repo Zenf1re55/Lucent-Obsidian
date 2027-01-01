@@ -3702,6 +3702,12 @@ impl App {
             self.edit_bar = self.picker_bar;
             self.apply_layout(&items);
         }
+        // The gallery's « + » is the Windows way: the click already put the widget on the dock, so confirm it
+        // with a toast in case the modal hides the new tile.
+        if let Some(id) = out.added {
+            let title = i18n::ui_fill(self.lang, "picker.addedToast", &[("name", picker::widget_name(self.lang, id))]);
+            self.toast(event_loop, toast::Toast::new("widget-added", "success", title, None));
+        }
         // The picker's « Always on top » switch writes Settings' own key, so both windows and the next launch agree.
         if let Some(topmost) = out.topmost.filter(|&t| t != self.settings.settings_always_on_top) {
             let mut s = self.settings.clone();
@@ -5294,6 +5300,10 @@ impl ApplicationHandler<UserEvent> for App {
                 // From the search: the picker's « + », at the end of the dock in the widget's default size.
                 let Some(d) = v.as_str().and_then(picker::def) else { return };
                 let mut items = self.edit_layout();
+                // Same rule as the gallery card: one of each widget, so a second « + » from the search can
+                // never leave a duplicate on the dock (separators and folders excepted).
+                let count = items.iter().filter(|it| it.widget == d.id).count();
+                if !picker::can_add(d, count) { return; }
                 let instance = format!("{}-{:x}", d.id, chrono::Utc::now().timestamp_millis());
                 let item = widgets::Item { instance, widget: d.id.into(), span: picker::span_of(picker::default_span(d)) };
                 if d.id == "apps" { items.insert(0, item) } else { items.push(item) }
